@@ -7,6 +7,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -37,5 +38,19 @@ public class ErrorHandler {
     public Map<String, String> handleUnreadable(HttpMessageNotReadableException e) {
         log.warn("Некорректное тело запроса: {}", e.getMessage());
         return Map.of("error", "Некорректное тело запроса");
+    }
+
+    @ExceptionHandler({ValidationException.class, MethodArgumentTypeMismatchException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, String> handleBadRequest(Exception e) {
+        log.warn("Некорректный запрос: {}", e.getMessage());
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public Map<String, String> handleOther(Exception e) {
+        log.error("Непредвиденная ошибка", e);
+        return Map.of("error", "Внутренняя ошибка сервера");
     }
 }
