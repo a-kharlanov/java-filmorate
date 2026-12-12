@@ -1,0 +1,50 @@
+digraph filmorate {
+  rankdir=LR; fontname="Helvetica"; nodesep=0.5; ranksep=0.9;
+  node [shape=plain, fontname="Helvetica", fontsize=12];
+  edge [fontname="Helvetica", fontsize=10, arrowhead=crow, arrowtail=none, dir=both, arrowtail=tee];
+
+  films [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f6fed"><font color="white"><b>films</b></font></td></tr>
+    <tr><td align="left" port="id">PK  id : bigint</td></tr>
+    <tr><td align="left">name : varchar(255)</td></tr>
+    <tr><td align="left">description : varchar(200)</td></tr>
+    <tr><td align="left">release_date : date</td></tr>
+    <tr><td align="left">duration : integer</td></tr>
+    <tr><td align="left" port="mpa">FK  mpa_id : integer</td></tr></table>>];
+  mpa_ratings [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f6fed"><font color="white"><b>mpa_ratings</b></font></td></tr>
+    <tr><td align="left" port="id">PK  id : integer</td></tr>
+    <tr><td align="left">name : varchar(10)</td></tr></table>>];
+  genres [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f6fed"><font color="white"><b>genres</b></font></td></tr>
+    <tr><td align="left" port="id">PK  id : integer</td></tr>
+    <tr><td align="left">name : varchar(50)</td></tr></table>>];
+  film_genres [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f6fed"><font color="white"><b>film_genres</b></font></td></tr>
+    <tr><td align="left" port="film">PK, FK  film_id : bigint</td></tr>
+    <tr><td align="left" port="genre">PK, FK  genre_id : integer</td></tr></table>>];
+  users [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f6fed"><font color="white"><b>users</b></font></td></tr>
+    <tr><td align="left" port="id">PK  id : bigint</td></tr>
+    <tr><td align="left">email : varchar(255)</td></tr>
+    <tr><td align="left">login : varchar(50)</td></tr>
+    <tr><td align="left">name : varchar(255)</td></tr>
+    <tr><td align="left">birthday : date</td></tr></table>>];
+  film_likes [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f6fed"><font color="white"><b>film_likes</b></font></td></tr>
+    <tr><td align="left" port="film">PK, FK  film_id : bigint</td></tr>
+    <tr><td align="left" port="user">PK, FK  user_id : bigint</td></tr></table>>];
+  friendships [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f6fed"><font color="white"><b>friendships</b></font></td></tr>
+    <tr><td align="left" port="user">PK, FK  user_id : bigint</td></tr>
+    <tr><td align="left" port="friend">PK, FK  friend_id : bigint</td></tr>
+    <tr><td align="left">confirmed : boolean</td></tr></table>>];
+
+  mpa_ratings:id -> films:mpa;
+  films:id -> film_genres:film;
+  genres:id -> film_genres:genre;
+  films:id -> film_likes:film;
+  users:id -> film_likes:user;
+  users:id -> friendships:user [label=" отправитель"];
+  users:id -> friendships:friend [label=" адресат"];
+}

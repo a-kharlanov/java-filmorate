@@ -8,8 +8,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Set;
 
 @Data
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
@@ -29,6 +27,4 @@ public class User {
 
     @PastOrPresent
     private LocalDate birthday;
-
-    private Set<Long> friends = new HashSet<>();
 }
