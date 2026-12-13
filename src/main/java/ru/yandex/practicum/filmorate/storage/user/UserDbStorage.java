@@ -48,6 +48,7 @@ public class UserDbStorage implements UserStorage {
 
     @Override
     public User create(User user) {
+        fillNameIfEmpty(user);
         long id = new SimpleJdbcInsert(jdbc)
                 .withTableName("users")
                 .usingGeneratedKeyColumns("id")
@@ -63,6 +64,7 @@ public class UserDbStorage implements UserStorage {
 
     @Override
     public User update(User user) {
+        fillNameIfEmpty(user);
         jdbc.update("UPDATE users SET email = ?, login = ?, name = ?, birthday = ? WHERE id = ?",
                 user.getEmail(), user.getLogin(), user.getName(), toSqlDate(user.getBirthday()), user.getId());
         return user;
@@ -111,6 +113,12 @@ public class UserDbStorage implements UserStorage {
                 + " JOIN friendships f2 ON f2.friend_id = u.id AND f2.user_id = ?"
                 + " ORDER BY u.id",
                 MAPPER, userId, otherId);
+    }
+
+    private static void fillNameIfEmpty(User user) {
+        if (user.getName() == null || user.getName().isBlank()) {
+            user.setName(user.getLogin());
+        }
     }
 
     private static Date toSqlDate(LocalDate date) {

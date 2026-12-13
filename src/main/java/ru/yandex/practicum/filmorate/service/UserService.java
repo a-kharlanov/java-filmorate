@@ -1,7 +1,6 @@
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
@@ -15,7 +14,6 @@ import java.util.Collection;
 public class UserService {
     private final UserStorage userStorage;
 
-    @Autowired
     public UserService(UserStorage userStorage) {
         this.userStorage = userStorage;
     }
@@ -34,7 +32,6 @@ public class UserService {
 
     public User create(User user) {
         log.info("Создание пользователя: {}", user);
-        fillNameIfEmpty(user);
         User created = userStorage.create(user);
         log.info("Пользователь создан, id = {}", created.getId());
         return created;
@@ -43,7 +40,6 @@ public class UserService {
     public User update(User newUser) {
         log.info("Обновление пользователя: {}", newUser);
         getById(newUser.getId());
-        fillNameIfEmpty(newUser);
         User updated = userStorage.update(newUser);
         log.info("Пользователь обновлён, id = {}", updated.getId());
         return updated;
@@ -79,13 +75,6 @@ public class UserService {
         if (id == friendId) {
             log.warn("Пользователь {} пытается добавить в друзья самого себя", id);
             throw new ValidationException("Нельзя добавить в друзья самого себя");
-        }
-    }
-
-    private void fillNameIfEmpty(User user) {
-        if (user.getName() == null || user.getName().isBlank()) {
-            log.debug("Имя пользователя взято из логина: {}", user.getLogin());
-            user.setName(user.getLogin());
         }
     }
 }

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.context.annotation.Import;
+import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @JdbcTest
 @AutoConfigureTestDatabase
@@ -178,5 +180,28 @@ class FilmDbStorageTest {
 
         assertThat(filmStorage.findPopular(2)).extracting(Film::getId)
                 .containsExactly(b.getId(), a.getId());
+    }
+
+    @Test
+    void createWithUnknownMpaThrowsNotFound() {
+        assertThatThrownBy(() -> newFilm("Фильм", 999))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void createWithUnknownGenreThrowsNotFound() {
+        assertThatThrownBy(() -> newFilm("Фильм", 1, 1, 999))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void updateWithUnknownGenreThrowsNotFoundAndKeepsOldGenres() {
+        Film film = newFilm("Фильм", 1, 1);
+        film.setGenres(new LinkedHashSet<>(Set.of(new Genre(999, null))));
+
+        assertThatThrownBy(() -> filmStorage.update(film)).isInstanceOf(NotFoundException.class);
+
+        assertThat(filmStorage.findById(film.getId()).orElseThrow().getGenres())
+                .extracting(Genre::getId).containsExactly(1);
     }
 }

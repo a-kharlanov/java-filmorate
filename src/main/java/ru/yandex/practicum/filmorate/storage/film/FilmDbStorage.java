@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
@@ -16,6 +17,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -62,6 +64,7 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     @Transactional
     public Film create(Film film) {
+        checkMpaAndGenresExist(film);
         long id = new SimpleJdbcInsert(jdbc)
                 .withTableName("films")
                 .usingGeneratedKeyColumns("id")
@@ -79,6 +82,7 @@ public class FilmDbStorage implements FilmStorage {
     @Override
     @Transactional
     public Film update(Film film) {
+        checkMpaAndGenresExist(film);
         jdbc.update("UPDATE films SET name = ?, description = ?, release_date = ?, duration = ?, mpa_id = ? "
                         + "WHERE id = ?",
                 film.getName(), film.getDescription(), Date.valueOf(film.getReleaseDate()), film.getDuration(),
@@ -114,6 +118,24 @@ public class FilmDbStorage implements FilmStorage {
                 + " ORDER BY COUNT(l.user_id) DESC, f.id"
                 + " LIMIT ?", MAPPER, count);
         return withGenres(films);
+    }
+
+    private void checkMpaAndGenresExist(Film film) {
+        if (film.getMpa() != null) {
+            Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM mpa_ratings WHERE id = ?",
+                    Integer.class, film.getMpa().getId());
+            if (count == null || count == 0) {
+                throw new NotFoundException("Рейтинг MPA с id = " + film.getMpa().getId() + " не найден");
+            }
+        }
+        if (film.getGenres() != null && !film.getGenres().isEmpty()) {
+            Set<Integer> ids = film.getGenres().stream().map(Genre::getId).collect(Collectors.toSet());
+            Integer count = namedJdbc.queryForObject("SELECT COUNT(*) FROM genres WHERE id IN (:ids)",
+                    new MapSqlParameterSource("ids", ids), Integer.class);
+            if (count == null || count != ids.size()) {
+                throw new NotFoundException("Один или несколько жанров не найдены: " + ids);
+            }
+        }
     }
 
     private void saveGenres(long filmId, Collection<Genre> genres) {

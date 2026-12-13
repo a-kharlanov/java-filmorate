@@ -156,4 +156,25 @@ class UserDbStorageTest {
                 .extracting(User::getId)
                 .containsExactly(common.getId());
     }
+
+    @Test
+    void createWithoutNameUsesLogin() {
+        User user = new User();
+        user.setEmail("noname@mail.ru");
+        user.setLogin("noname");
+
+        User created = userStorage.create(user);
+
+        assertThat(userStorage.findById(created.getId()).orElseThrow().getName()).isEqualTo("noname");
+    }
+
+    @Test
+    void updateWithBlankNameUsesLogin() {
+        User user = newUser("blank");
+        user.setName(" ");
+
+        userStorage.update(user);
+
+        assertThat(userStorage.findById(user.getId()).orElseThrow().getName()).isEqualTo("blank");
+    }
 }

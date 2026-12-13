@@ -1,15 +1,11 @@
 package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
-import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
-import ru.yandex.practicum.filmorate.storage.genre.GenreStorage;
-import ru.yandex.practicum.filmorate.storage.mpa.MpaStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.util.Collection;
@@ -19,16 +15,10 @@ import java.util.Collection;
 public class FilmService {
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
-    private final MpaStorage mpaStorage;
-    private final GenreStorage genreStorage;
 
-    @Autowired
-    public FilmService(FilmStorage filmStorage, UserStorage userStorage,
-                       MpaStorage mpaStorage, GenreStorage genreStorage) {
+    public FilmService(FilmStorage filmStorage, UserStorage userStorage) {
         this.filmStorage = filmStorage;
         this.userStorage = userStorage;
-        this.mpaStorage = mpaStorage;
-        this.genreStorage = genreStorage;
     }
 
     public Collection<Film> findAll() {
@@ -45,7 +35,6 @@ public class FilmService {
 
     public Film create(Film film) {
         log.info("Создание фильма: {}", film);
-        checkMpaAndGenres(film);
         Film created = filmStorage.create(film);
         log.info("Фильм создан, id = {}", created.getId());
         return created;
@@ -54,7 +43,6 @@ public class FilmService {
     public Film update(Film newFilm) {
         log.info("Обновление фильма: {}", newFilm);
         getById(newFilm.getId());
-        checkMpaAndGenres(newFilm);
         Film updated = filmStorage.update(newFilm);
         log.info("Фильм обновлён, id = {}", updated.getId());
         return updated;
@@ -80,20 +68,6 @@ public class FilmService {
             throw new ValidationException("Параметр count должен быть положительным");
         }
         return filmStorage.findPopular(count);
-    }
-
-    private void checkMpaAndGenres(Film film) {
-        if (film.getMpa() != null) {
-            int mpaId = film.getMpa().getId();
-            mpaStorage.findById(mpaId)
-                    .orElseThrow(() -> new NotFoundException("Рейтинг MPA с id = " + mpaId + " не найден"));
-        }
-        if (film.getGenres() != null) {
-            for (Genre genre : film.getGenres()) {
-                genreStorage.findById(genre.getId())
-                        .orElseThrow(() -> new NotFoundException("Жанр с id = " + genre.getId() + " не найден"));
-            }
-        }
     }
 
     private void checkUserExists(long userId) {
