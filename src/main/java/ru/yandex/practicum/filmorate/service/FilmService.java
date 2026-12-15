@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.storage.director.DirectorStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
@@ -15,10 +16,12 @@ import java.util.Collection;
 public class FilmService {
     private final FilmStorage filmStorage;
     private final UserStorage userStorage;
+    private final DirectorStorage directorStorage;
 
-    public FilmService(FilmStorage filmStorage, UserStorage userStorage) {
+    public FilmService(FilmStorage filmStorage, UserStorage userStorage, DirectorStorage directorStorage) {
         this.filmStorage = filmStorage;
         this.userStorage = userStorage;
+        this.directorStorage = directorStorage;
     }
 
     public Collection<Film> findAll() {
@@ -68,6 +71,22 @@ public class FilmService {
             throw new ValidationException("Параметр count должен быть положительным");
         }
         return filmStorage.findPopular(count);
+    }
+
+    public Collection<Film> getFilmsByDirector(long directorId, String sortBy) {
+        if (directorStorage.findById(directorId).isEmpty()) {
+            log.warn("Режиссёр с id = {} не найден", directorId);
+            throw new NotFoundException("Режиссёр с id = " + directorId + " не найден");
+        }
+        String sort = sortBy == null ? "" : sortBy.trim().toLowerCase();
+        return switch (sort) {
+            case "year" -> filmStorage.findByDirectorSortedByYear(directorId);
+            case "likes" -> filmStorage.findByDirectorSortedByLikes(directorId);
+            default -> {
+                log.warn("Некорректное значение sortBy = {}", sortBy);
+                throw new ValidationException("Параметр sortBy должен принимать значения year или likes");
+            }
+        };
     }
 
     private void checkUserExists(long userId) {
