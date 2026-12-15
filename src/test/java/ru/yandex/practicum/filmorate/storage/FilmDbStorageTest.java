@@ -1,0 +1,207 @@
+package ru.yandex.practicum.filmorate.storage;
+
+import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
+import org.springframework.context.annotation.Import;
+import ru.yandex.practicum.filmorate.exception.NotFoundException;
+import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.Genre;
+import ru.yandex.practicum.filmorate.model.Mpa;
+import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.storage.film.FilmDbStorage;
+import ru.yandex.practicum.filmorate.storage.user.UserDbStorage;
+
+import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@JdbcTest
+@AutoConfigureTestDatabase
+@Import({FilmDbStorage.class, UserDbStorage.class})
+@RequiredArgsConstructor(onConstructor_ = @Autowired)
+class FilmDbStorageTest {
+    private final FilmDbStorage filmStorage;
+    private final UserDbStorage userStorage;
+
+    private Film newFilm(String name, int mpaId, int... genreIds) {
+        Film film = new Film();
+        film.setName(name);
+        film.setDescription("Описание " + name);
+        film.setReleaseDate(LocalDate.of(2000, 1, 1));
+        film.setDuration(100);
+        film.setMpa(new Mpa(mpaId, null));
+        Set<Genre> genres = new LinkedHashSet<>();
+        for (int genreId : genreIds) {
+            genres.add(new Genre(genreId, null));
+        }
+        film.setGenres(genres);
+        return filmStorage.create(film);
+    }
+
+    private User newUser(String login) {
+        User user = new User();
+        user.setEmail(login + "@mail.ru");
+        user.setLogin(login);
+        user.setName(login);
+        return userStorage.create(user);
+    }
+
+    @Test
+    void createReturnsFilmWithMpaAndGenresNames() {
+        Film created = newFilm("Фильм", 3, 2, 1);
+
+        assertThat(created.getId()).isPositive();
+        assertThat(created.getMpa()).isEqualTo(new Mpa(3, "PG-13"));
+        assertThat(created.getGenres()).extracting(Genre::getName).containsExactly("Комедия", "Драма");
+    }
+
+    @Test
+    void findByIdReturnsSavedFields() {
+        Film created = newFilm("Фильм", 1, 4);
+
+        Film found = filmStorage.findById(created.getId()).orElseThrow();
+
+        assertThat(found.getName()).isEqualTo("Фильм");
+        assertThat(found.getDescription()).isEqualTo("Описание Фильм");
+        assertThat(found.getReleaseDate()).isEqualTo(LocalDate.of(2000, 1, 1));
+        assertThat(found.getDuration()).isEqualTo(100);
+        assertThat(found.getMpa().getName()).isEqualTo("G");
+        assertThat(found.getGenres()).extracting(Genre::getId).containsExactly(4);
+    }
+
+    @Test
+    void findByIdReturnsEmptyForUnknownId() {
+        assertThat(filmStorage.findById(9999)).isEmpty();
+    }
+
+    @Test
+    void filmWithoutMpaAndGenresIsSaved() {
+        Film film = new Film();
+        film.setName("Без рейтинга");
+        film.setReleaseDate(LocalDate.of(2010, 5, 5));
+        film.setDuration(90);
+
+        Film created = filmStorage.create(film);
+
+        assertThat(created.getMpa()).isNull();
+        assertThat(created.getGenres()).isEmpty();
+    }
+
+    @Test
+    void findAllReturnsFilmsWithGenres() {
+        Film first = newFilm("Первый", 1, 1, 2);
+        Film second = newFilm("Второй", 2);
+
+        List<Film> films = List.copyOf(filmStorage.findAll());
+
+        assertThat(films).extracting(Film::getId).contains(first.getId(), second.getId());
+        Film foundFirst = films.stream().filter(f -> f.getId() == first.getId()).findFirst().orElseThrow();
+        Film foundSecond = films.stream().filter(f -> f.getId() == second.getId()).findFirst().orElseThrow();
+        assertThat(foundFirst.getGenres()).hasSize(2);
+        assertThat(foundSecond.getGenres()).isEmpty();
+    }
+
+    @Test
+    void updateReplacesFieldsAndGenres() {
+        Film film = newFilm("Старое", 1, 1, 2);
+        film.setName("Новое");
+        film.setDuration(120);
+        film.setMpa(new Mpa(5, null));
+        film.setGenres(new LinkedHashSet<>(Set.of(new Genre(6, null))));
+
+        Film updated = filmStorage.update(film);
+
+        assertThat(updated.getName()).isEqualTo("Новое");
+        assertThat(updated.getDuration()).isEqualTo(120);
+        assertThat(updated.getMpa()).isEqualTo(new Mpa(5, "NC-17"));
+        assertThat(updated.getGenres()).extracting(Genre::getName).containsExactly("Боевик");
+    }
+
+    @Test
+    void deleteRemovesFilm() {
+        Film film = newFilm("Удаляемый", 1, 1);
+
+        filmStorage.delete(film.getId());
+
+        assertThat(filmStorage.findById(film.getId())).isEmpty();
+    }
+
+    @Test
+    void popularReturnsFilmsOrderedByLikesAndLimitedByCount() {
+        Film none = newFilm("Без лайков", 1);
+        Film one = newFilm("Один лайк", 1);
+        Film two = newFilm("Два лайка", 1);
+        User u1 = newUser("u1");
+        User u2 = newUser("u2");
+        filmStorage.addLike(one.getId(), u1.getId());
+        filmStorage.addLike(two.getId(), u1.getId());
+        filmStorage.addLike(two.getId(), u2.getId());
+
+        assertThat(filmStorage.findPopular(3)).extracting(Film::getId)
+                .startsWith(two.getId(), one.getId())
+                .contains(none.getId());
+        assertThat(filmStorage.findPopular(1)).extracting(Film::getId).containsExactly(two.getId());
+    }
+
+    @Test
+    void addLikeTwiceCountsOnce() {
+        Film film = newFilm("Фильм", 1);
+        Film other = newFilm("Другой", 1);
+        User user = newUser("u");
+        User second = newUser("u2");
+        filmStorage.addLike(film.getId(), user.getId());
+        filmStorage.addLike(film.getId(), user.getId());
+        filmStorage.addLike(other.getId(), user.getId());
+        filmStorage.addLike(other.getId(), second.getId());
+
+        assertThat(filmStorage.findPopular(2)).extracting(Film::getId)
+                .containsExactly(other.getId(), film.getId());
+    }
+
+    @Test
+    void removeLikeLowersPopularity() {
+        Film a = newFilm("A", 1);
+        Film b = newFilm("B", 1);
+        User u1 = newUser("u1");
+        User u2 = newUser("u2");
+        filmStorage.addLike(a.getId(), u1.getId());
+        filmStorage.addLike(a.getId(), u2.getId());
+        filmStorage.addLike(b.getId(), u1.getId());
+
+        filmStorage.removeLike(a.getId(), u1.getId());
+        filmStorage.removeLike(a.getId(), u2.getId());
+
+        assertThat(filmStorage.findPopular(2)).extracting(Film::getId)
+                .containsExactly(b.getId(), a.getId());
+    }
+
+    @Test
+    void createWithUnknownMpaThrowsNotFound() {
+        assertThatThrownBy(() -> newFilm("Фильм", 999))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void createWithUnknownGenreThrowsNotFound() {
+        assertThatThrownBy(() -> newFilm("Фильм", 1, 1, 999))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void updateWithUnknownGenreThrowsNotFoundAndKeepsOldGenres() {
+        Film film = newFilm("Фильм", 1, 1);
+        film.setGenres(new LinkedHashSet<>(Set.of(new Genre(999, null))));
+
+        assertThatThrownBy(() -> filmStorage.update(film)).isInstanceOf(NotFoundException.class);
+
+        assertThat(filmStorage.findById(film.getId()).orElseThrow().getGenres())
+                .extracting(Genre::getId).containsExactly(1);
+    }
+}

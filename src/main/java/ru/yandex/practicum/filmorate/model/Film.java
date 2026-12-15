@@ -9,7 +9,7 @@ import lombok.EqualsAndHashCode;
 import ru.yandex.practicum.filmorate.validation.MinReleaseDate;
 
 import java.time.LocalDate;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Data
@@ -31,5 +31,7 @@ public class Film {
     @Positive
     private int duration;
 
-    private Set<Long> likes = new HashSet<>();
+    private Mpa mpa;
+
+    private Set<Genre> genres = new LinkedHashSet<>();
 }
