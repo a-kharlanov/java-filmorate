@@ -58,4 +58,10 @@ public class FilmController {
                                           @RequestParam(defaultValue = "likes") String sortBy) {
         return filmService.getFilmsByDirector(directorId, sortBy);
     }
+
+    @GetMapping("/search")
+    public Collection<Film> search(@RequestParam(required = false) String query,
+                                   @RequestParam(required = false) String by) {
+        return filmService.search(query, by);
+    }
 }

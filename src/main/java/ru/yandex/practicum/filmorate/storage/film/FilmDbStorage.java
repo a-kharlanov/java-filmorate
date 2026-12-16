@@ -14,11 +14,7 @@ import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
 
 import java.sql.Date;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -142,6 +138,33 @@ public class FilmDbStorage implements FilmStorage {
                 + " LEFT JOIN film_likes l ON l.film_id = f.id"
                 + GROUP_BY_FILM
                 + " ORDER BY COUNT(l.user_id) DESC, f.id", MAPPER, directorId);
+        return withDetails(films);
+    }
+
+    @Override
+    public Collection<Film> search(String query, Set<String> by) {
+        String pattern = "%" + query.toLowerCase() + "%";
+        List<String> conditions = new ArrayList<>();
+        List<Object> params = new ArrayList<>();
+
+        if (by.contains("title")) {
+            conditions.add("LOWER(f.name) LIKE ?");
+            params.add(pattern);
+        }
+        if (by.contains("director")) {
+            conditions.add("EXISTS (SELECT 1 FROM film_directors fd "
+                    + "JOIN directors d ON d.id = fd.director_id "
+                    + "WHERE fd.film_id = f.id AND LOWER(d.name) LIKE ?)");
+            params.add(pattern);
+        }
+
+        String sql = SELECT_FILMS
+                + " LEFT JOIN film_likes l ON l.film_id = f.id"
+                + " WHERE " + String.join(" OR ", conditions)
+                + GROUP_BY_FILM
+                + " ORDER BY COUNT(l.user_id) DESC, f.id";
+
+        List<Film> films = jdbc.query(sql, MAPPER, params.toArray());
         return withDetails(films);
     }
 
