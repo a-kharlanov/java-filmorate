@@ -4,6 +4,7 @@ import ru.yandex.practicum.filmorate.model.Film;
 
 import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 public interface FilmStorage {
     Collection<Film> findAll();
@@ -25,4 +26,6 @@ public interface FilmStorage {
     Collection<Film> findByDirectorSortedByYear(long directorId);
 
     Collection<Film> findByDirectorSortedByLikes(long directorId);
+
+    Collection<Film> search(String query, Set<String> by);
 }
