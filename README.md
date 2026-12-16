@@ -25,6 +25,8 @@ erDiagram
     users ||--o{ film_likes : ""
     users ||--o{ friendships : "user_id (кто добавил)"
     users ||--o{ friendships : "friend_id (кого добавили)"
+    films ||--o{ film_directors : ""
+    directors ||--o{ film_directors : ""
 
     mpa_ratings { int id PK  varchar name }
     genres { int id PK  varchar name }
@@ -131,13 +133,15 @@ JOIN friendships f2 ON f2.friend_id = u.id AND f2.user_id = 2;
 
 ## API
 
-| Метод | URL | Описание |
-|---|---|---|
-| GET / POST / PUT | `/films`, `/films/{id}` | фильмы (в теле: `mpa: {id}`, `genres: [{id}]`) |
-| PUT / DELETE | `/films/{id}/like/{userId}` | поставить / убрать лайк |
-| GET | `/films/popular?count=10` | популярные фильмы |
-| GET / POST / PUT | `/users`, `/users/{id}` | пользователи |
-| PUT / DELETE | `/users/{id}/friends/{friendId}` | добавить / удалить друга (односторонняя связь) |
+| Метод | URL                                                           | Описание |
+|---|---------------------------------------------------------------|---|
+| GET / POST / PUT | `/films`, `/films/{id}`                                       | фильмы (в теле: `mpa: {id}`, `genres: [{id}]`) |
+| PUT / DELETE | `/films/{id}/like/{userId}`                                   | поставить / убрать лайк |
+| GET | `/films/popular?count=10`                                     | популярные фильмы |
+| GET / POST / PUT | `/users`, `/users/{id}`                                       | пользователи |
+| PUT / DELETE | `/users/{id}/friends/{friendId}`                              | добавить / удалить друга (односторонняя связь) |
 | GET | `/users/{id}/friends`, `/users/{id}/friends/common/{otherId}` | друзья, общие друзья |
-| GET | `/genres`, `/genres/{id}` | жанры |
-| GET | `/mpa`, `/mpa/{id}` | рейтинги MPA (американская система) |
+| GET | `/genres`, `/genres/{id}`                                     | жанры |
+| GET | `/mpa`, `/mpa/{id}`                                           | рейтинги MPA (американская система) |
+| GET | `/films/director/{directorId}?sortBy=year\|likes`             | фильмы режиссёра (по году / по лайкам) |
+| GET / POST / PUT / DELETE | `/directors`, `/directors/{id}`                               | режиссёры |
