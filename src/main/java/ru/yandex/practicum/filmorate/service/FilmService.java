@@ -10,6 +10,8 @@ import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -94,6 +96,34 @@ public class FilmService {
                 throw new ValidationException("Параметр sortBy должен принимать значения year или likes");
             }
         };
+    }
+
+    public Collection<Film> search(String query, String by) {
+        if (query == null || query.isBlank()) {
+            log.warn("Пустой query в поиске фильмов");
+            throw new ValidationException("Параметр query не должен быть пустым");
+        }
+        if (by == null || by.isBlank()) {
+            log.warn("Пустой by в поиске фильмов");
+            throw new ValidationException("Параметр by должен принимать значения title, director или их комбинацию");
+        }
+        Set<String> searchBy = new HashSet<>();
+        for (String part : by.split(",")) {
+            String value = part.trim().toLowerCase();
+            if (value.isEmpty()) {
+                continue;
+            }
+            if (!value.equals("title") && !value.equals("director")) {
+                log.warn("Недопустимое значение sortBy: {}", part);
+                throw new ValidationException("Недопустимое значение параметра by: " + part);
+            }
+            searchBy.add(value);
+        }
+        if (searchBy.isEmpty()) {
+            throw new ValidationException("Параметр by должен содержать хотя бы одно значение");
+        }
+        log.info("Поиск фильмов: query = {}, by = {}", query, searchBy);
+        return filmStorage.search(query, searchBy);
     }
 
     private void checkUserExists(long userId) {
