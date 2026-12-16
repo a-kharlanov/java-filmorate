@@ -62,5 +62,9 @@ public class FilmController {
     @GetMapping("/common")
     public Collection<Film> getCommon(@RequestParam long userId, @RequestParam long friendId) {
         return filmService.getCommon(userId, friendId);
+    @GetMapping("/search")
+    public Collection<Film> search(@RequestParam(required = false) String query,
+                                   @RequestParam(required = false) String by) {
+        return filmService.search(query, by);
     }
 }
