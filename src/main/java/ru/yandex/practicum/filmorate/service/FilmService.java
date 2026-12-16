@@ -75,6 +75,13 @@ public class FilmService {
         return filmStorage.findPopular(count);
     }
 
+    public Collection<Film> getCommon(long userId, long friendId) {
+        checkUserExists(userId);
+        checkUserExists(friendId);
+        log.info("Получение общих фильмов для пользователей {} и {}", userId, friendId);
+        return filmStorage.findCommon(userId, friendId);
+    }
+
     public Collection<Film> getFilmsByDirector(long directorId, String sortBy) {
         if (directorStorage.findById(directorId).isEmpty()) {
             log.warn("Режиссёр с id = {} не найден", directorId);

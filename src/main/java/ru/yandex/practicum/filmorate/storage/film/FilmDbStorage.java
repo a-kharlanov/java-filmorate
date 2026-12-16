@@ -241,4 +241,16 @@ public class FilmDbStorage implements FilmStorage {
                 });
         return films;
     }
+
+    @Override
+    public Collection<Film> findCommon(long userId, long friendId) {
+        String sql = SELECT_FILMS
+                + " JOIN film_likes l1 ON l1.film_id = f.id AND l1.user_id = ?"
+                + " JOIN film_likes l2 ON l2.film_id = f.id AND l2.user_id = ?"
+                + " LEFT JOIN film_likes all_likes ON all_likes.film_id = f.id"
+                + GROUP_BY_FILM
+                + " ORDER BY COUNT(all_likes.user_id) DESC, f.id";
+        List<Film> films = jdbc.query(sql, MAPPER, userId, friendId);
+        return withDetails(films);
+    }
 }
