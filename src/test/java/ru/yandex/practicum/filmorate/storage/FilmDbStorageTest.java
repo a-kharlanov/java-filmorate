@@ -204,4 +204,45 @@ class FilmDbStorageTest {
         assertThat(filmStorage.findById(film.getId()).orElseThrow().getGenres())
                 .extracting(Genre::getId).containsExactly(1);
     }
+
+    @Test
+    void findCommonReturnsSharedFilmsSortedByTotalLikesDesc() {
+        Film lessPopularCommon = newFilm("Общий с 2 лайками", 1);
+        Film morePopularCommon = newFilm("Общий с 3 лайками", 1);
+        Film onlyUser1 = newFilm("Только у первого", 1);
+        Film onlyUser2 = newFilm("Только у второго", 1);
+
+        User u1 = newUser("common_u1");
+        User u2 = newUser("common_u2");
+        User u3 = newUser("common_u3");
+
+        // Оба лайкнули morePopularCommon и lessPopularCommon
+        filmStorage.addLike(morePopularCommon.getId(), u1.getId());
+        filmStorage.addLike(morePopularCommon.getId(), u2.getId());
+        filmStorage.addLike(morePopularCommon.getId(), u3.getId()); // всего 3 лайка
+
+        filmStorage.addLike(lessPopularCommon.getId(), u1.getId());
+        filmStorage.addLike(lessPopularCommon.getId(), u2.getId()); // всего 2 лайка
+
+        // Фильмы только одного из пользователей в общие попадать не должны
+        filmStorage.addLike(onlyUser1.getId(), u1.getId());
+        filmStorage.addLike(onlyUser2.getId(), u2.getId());
+
+        assertThat(filmStorage.findCommon(u1.getId(), u2.getId()))
+                .extracting(Film::getId)
+                .containsExactly(morePopularCommon.getId(), lessPopularCommon.getId());
+    }
+
+    @Test
+    void findCommonReturnsEmptyListWhenNoSharedFilms() {
+        Film f1 = newFilm("Фильм 1", 1);
+        Film f2 = newFilm("Фильм 2", 1);
+        User u1 = newUser("no_common_1");
+        User u2 = newUser("no_common_2");
+
+        filmStorage.addLike(f1.getId(), u1.getId());
+        filmStorage.addLike(f2.getId(), u2.getId());
+
+        assertThat(filmStorage.findCommon(u1.getId(), u2.getId())).isEmpty();
+    }
 }

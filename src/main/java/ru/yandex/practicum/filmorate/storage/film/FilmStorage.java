@@ -25,4 +25,6 @@ public interface FilmStorage {
     Collection<Film> findByDirectorSortedByYear(long directorId);
 
     Collection<Film> findByDirectorSortedByLikes(long directorId);
+
+    Collection<Film> findCommon(long userId, long friendId);
 }
