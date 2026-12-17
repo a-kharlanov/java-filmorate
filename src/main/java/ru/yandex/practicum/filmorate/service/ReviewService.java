@@ -98,15 +98,15 @@ public class ReviewService {
         log.info("Пользователь {} удалил дизлайк/лайк отзыва {}", userId, reviewId);
     }
 
-    private void checkUserExists(long userId) {
-        if (userStorage.findById(userId).isEmpty()) {
+    private void checkUserExists(Long userId) {
+        if (userId == null || userStorage.findById(userId).isEmpty()) {
             log.warn("Пользователь с id = {} не найден", userId);
             throw new NotFoundException("Пользователь с id = " + userId + " не найден");
         }
     }
 
-    private void checkFilmExists(long filmId) {
-        if (filmStorage.findById(filmId).isEmpty()) {
+    private void checkFilmExists(Long filmId) {
+        if (filmId == null || filmStorage.findById(filmId).isEmpty()) {
             log.warn("Фильм с id = {} не найден", filmId);
             throw new NotFoundException("Фильм с id = " + filmId + " не найден");
         }

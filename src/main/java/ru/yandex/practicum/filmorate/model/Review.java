@@ -2,7 +2,6 @@ package ru.yandex.practicum.filmorate.model;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,11 +19,11 @@ public class Review {
     @NotNull
     private Boolean isPositive;
 
-    @Positive
-    private long userId;
+    @NotNull
+    private Long userId;
 
-    @Positive
-    private long filmId;
+    @NotNull
+    private Long filmId;
 
     private int useful;
 }
