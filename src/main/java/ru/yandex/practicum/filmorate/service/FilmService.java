@@ -67,12 +67,22 @@ public class FilmService {
         log.info("Пользователь {} убрал лайк у фильма {}", userId, filmId);
     }
 
-    public Collection<Film> getPopular(int count) {
+    public Collection<Film> getPopular(int count, Integer genreId, Integer year) {
         if (count <= 0) {
             log.warn("Некорректное значение count = {}", count);
             throw new ValidationException("Параметр count должен быть положительным");
         }
-        return filmStorage.findPopular(count);
+        if (genreId != null && genreId <= 0) {
+            log.warn("Некорректное значение genreId = {}", genreId);
+            throw new ValidationException("Параметр genreId должен быть положительным");
+        }
+        if (year != null && year <= 0) {
+            log.warn("Некорректное значение year = {}", year);
+            throw new ValidationException("Параметр year должен быть положительным");
+        }
+        log.info("Получение популярных фильмов: count = {}, genreId = {}, year = {}",
+                count, genreId, year);
+        return filmStorage.findPopular(count, genreId, year);
     }
 
     public Collection<Film> getCommon(long userId, long friendId) {
