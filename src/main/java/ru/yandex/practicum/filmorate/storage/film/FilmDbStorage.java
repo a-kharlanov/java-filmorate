@@ -114,12 +114,28 @@ public class FilmDbStorage implements FilmStorage {
     }
 
     @Override
-    public Collection<Film> findPopular(int count) {
-        List<Film> films = jdbc.query(SELECT_FILMS
+    public Collection<Film> findPopular(int count, Integer genreId, Integer year) {
+        List<String> conditions = new ArrayList<>();
+        List<Object> params = new ArrayList<>();
+
+        if (genreId != null) {
+            conditions.add("EXISTS (SELECT 1 FROM film_genres fg WHERE fg.film_id = f.id AND fg.genre_id = ?)");
+            params.add(genreId);
+        }
+        if (year != null) {
+            conditions.add("EXTRACT(YEAR FROM f.release_date) = ?");
+            params.add(year);
+        }
+
+        String sql = SELECT_FILMS
                 + " LEFT JOIN film_likes l ON l.film_id = f.id"
+                + (conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions))
                 + GROUP_BY_FILM
                 + " ORDER BY COUNT(l.user_id) DESC, f.id"
-                + " LIMIT ?", MAPPER, count);
+                + " LIMIT ?";
+        params.add(count);
+
+        List<Film> films = jdbc.query(sql, MAPPER, params.toArray());
         return withDetails(films);
     }
 
