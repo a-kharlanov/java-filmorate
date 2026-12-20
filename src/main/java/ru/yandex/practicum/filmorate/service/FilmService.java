@@ -82,6 +82,12 @@ public class FilmService {
         return filmStorage.findCommon(userId, friendId);
     }
 
+    public Collection<Film> getRecommendations(long userId) {
+        checkUserExists(userId);
+        log.info("Получение рекомендаций для пользователя {}", userId);
+        return filmStorage.findRecommendations(userId);
+    }
+
     public Collection<Film> getFilmsByDirector(long directorId, String sortBy) {
         if (directorStorage.findById(directorId).isEmpty()) {
             log.warn("Режиссёр с id = {} не найден", directorId);

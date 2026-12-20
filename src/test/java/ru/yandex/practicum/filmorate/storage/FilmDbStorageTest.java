@@ -245,4 +245,63 @@ class FilmDbStorageTest {
 
         assertThat(filmStorage.findCommon(u1.getId(), u2.getId())).isEmpty();
     }
+
+    @Test
+    void findRecommendationsReturnsFilmsOfMostSimilarUser() {
+        Film a = newFilm("A", 1);
+        Film b = newFilm("B", 1);
+        Film c = newFilm("C", 1);
+        Film d = newFilm("D", 1);
+        User me = newUser("me");
+        User similar = newUser("similar");
+        User other = newUser("other");
+
+        filmStorage.addLike(a.getId(), me.getId());
+        filmStorage.addLike(b.getId(), me.getId());
+        filmStorage.addLike(a.getId(), similar.getId());
+        filmStorage.addLike(b.getId(), similar.getId());
+        filmStorage.addLike(c.getId(), similar.getId());
+        filmStorage.addLike(a.getId(), other.getId());
+        filmStorage.addLike(d.getId(), other.getId());
+
+        assertThat(filmStorage.findRecommendations(me.getId()))
+                .extracting(Film::getId)
+                .containsExactly(c.getId());
+    }
+
+    @Test
+    void findRecommendationsIsEmptyWhenNoCommonLikes() {
+        Film a = newFilm("A", 1);
+        Film b = newFilm("B", 1);
+        User me = newUser("me");
+        User stranger = newUser("stranger");
+
+        filmStorage.addLike(a.getId(), me.getId());
+        filmStorage.addLike(b.getId(), stranger.getId());
+
+        assertThat(filmStorage.findRecommendations(me.getId())).isEmpty();
+    }
+
+    @Test
+    void findRecommendationsIsEmptyWhenUserHasNoLikes() {
+        Film a = newFilm("A", 1);
+        User me = newUser("me");
+        User other = newUser("other");
+
+        filmStorage.addLike(a.getId(), other.getId());
+
+        assertThat(filmStorage.findRecommendations(me.getId())).isEmpty();
+    }
+
+    @Test
+    void findRecommendationsIsEmptyWhenSimilarUserHasNothingNew() {
+        Film a = newFilm("A", 1);
+        User me = newUser("me");
+        User other = newUser("other");
+
+        filmStorage.addLike(a.getId(), me.getId());
+        filmStorage.addLike(a.getId(), other.getId());
+
+        assertThat(filmStorage.findRecommendations(me.getId())).isEmpty();
+    }
 }

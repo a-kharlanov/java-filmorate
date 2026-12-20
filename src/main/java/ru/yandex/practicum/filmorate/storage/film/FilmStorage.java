@@ -29,5 +29,7 @@ public interface FilmStorage {
 
     Collection<Film> findCommon(long userId, long friendId);
 
+    Collection<Film> findRecommendations(long userId);
+
     Collection<Film> search(String query, Set<String> by);
 }
