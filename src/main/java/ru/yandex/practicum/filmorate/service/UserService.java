@@ -77,4 +77,10 @@ public class UserService {
             throw new ValidationException("Нельзя добавить в друзья самого себя");
         }
     }
+
+    public void delete(long userId) {
+        getById(userId);
+        userStorage.delete(userId);
+        log.info("Пользователь с id = {} удалён", userId);
+    }
 }

@@ -13,6 +13,7 @@ import ru.yandex.practicum.filmorate.model.Mpa;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.film.FilmDbStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserDbStorage;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FilmDbStorageTest {
     private final FilmDbStorage filmStorage;
     private final UserDbStorage userStorage;
+    private final JdbcTemplate jdbc;
 
     private Film newFilm(String name, int mpaId, int... genreIds) {
         Film film = new Film();
@@ -407,5 +409,22 @@ class FilmDbStorageTest {
         filmStorage.addLike(a.getId(), other.getId());
 
         assertThat(filmStorage.findRecommendations(me.getId())).isEmpty();
+    }
+
+    @Test
+    void deleteCascadesGenresAndLikes() {
+        Film film = newFilm("Каскад", 1, 1, 2);
+        User user = newUser("liker");
+        filmStorage.addLike(film.getId(), user.getId());
+
+        filmStorage.delete(film.getId());
+
+        assertThat(filmStorage.findById(film.getId())).isEmpty();
+        Integer genresCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM film_genres WHERE film_id = ?", Integer.class, film.getId());
+        Integer likesCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM film_likes WHERE film_id = ?", Integer.class, film.getId());
+        assertThat(genresCount).isZero();
+        assertThat(likesCount).isZero();
     }
 }
