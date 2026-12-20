@@ -253,4 +253,22 @@ public class FilmDbStorage implements FilmStorage {
         List<Film> films = jdbc.query(sql, MAPPER, userId, friendId);
         return withDetails(films);
     }
+
+    @Override
+    public Collection<Film> findRecommendations(long userId) {
+        // Пользователь с максимальным числом общих лайков (при равенстве берём с меньшим id).
+        // Если общих лайков нет ни с кем, подзапрос вернёт NULL, и результат будет пустым.
+        String sql = SELECT_FILMS
+                + " WHERE f.id IN (SELECT film_id FROM film_likes WHERE user_id = ("
+                + "     SELECT l2.user_id FROM film_likes l1"
+                + "     JOIN film_likes l2 ON l2.film_id = l1.film_id AND l2.user_id <> l1.user_id"
+                + "     WHERE l1.user_id = ?"
+                + "     GROUP BY l2.user_id"
+                + "     ORDER BY COUNT(*) DESC, l2.user_id"
+                + "     LIMIT 1))"
+                + " AND f.id NOT IN (SELECT film_id FROM film_likes WHERE user_id = ?)"
+                + " ORDER BY f.id";
+        List<Film> films = jdbc.query(sql, MAPPER, userId, userId);
+        return withDetails(films);
+    }
 }
