@@ -7,9 +7,14 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.user.UserDbStorage;
 
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -176,5 +181,40 @@ class UserDbStorageTest {
         userStorage.update(user);
 
         assertThat(userStorage.findById(user.getId()).orElseThrow().getName()).isEqualTo("blank");
+    }
+
+    @Test
+    void deleteCascadesFriendshipsAndLikes() {
+        User user = newUser("alice");
+        User friend = newUser("bob");
+        userStorage.addFriend(user.getId(), friend.getId());
+        userStorage.addFriend(friend.getId(), user.getId());
+
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbc.update(con -> {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO films (name, description, release_date, duration, mpa_id) "
+                            + "VALUES (?, ?, ?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            ps.setString(1, "F");
+            ps.setString(2, "D");
+            ps.setDate(3, Date.valueOf(LocalDate.of(2020, 1, 1)));
+            ps.setInt(4, 90);
+            ps.setInt(5, 1);
+            return ps;
+        }, keyHolder);
+        long filmId = keyHolder.getKey().longValue();
+        jdbc.update("INSERT INTO film_likes (film_id, user_id) VALUES (?, ?)", filmId, user.getId());
+
+        userStorage.delete(user.getId());
+
+        assertThat(userStorage.findById(user.getId())).isEmpty();
+        Integer friendshipsCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM friendships WHERE user_id = ? OR friend_id = ?",
+                Integer.class, user.getId(), user.getId());
+        Integer likesCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM film_likes WHERE user_id = ?", Integer.class, user.getId());
+        assertThat(friendshipsCount).isZero();
+        assertThat(likesCount).isZero();
     }
 }

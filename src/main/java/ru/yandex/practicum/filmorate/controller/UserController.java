@@ -71,4 +71,9 @@ public class UserController {
     public Collection<Film> getRecommendations(@PathVariable long id) {
         return filmService.getRecommendations(id);
     }
+
+    @DeleteMapping("/{userId}")
+    public void delete(@PathVariable long userId) {
+        userService.delete(userId);
+    }
 }

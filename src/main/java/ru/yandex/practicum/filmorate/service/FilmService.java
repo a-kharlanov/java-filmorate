@@ -148,4 +148,10 @@ public class FilmService {
             throw new NotFoundException("Пользователь с id = " + userId + " не найден");
         }
     }
+
+    public void delete(long filmId) {
+        getById(filmId);
+        filmStorage.delete(filmId);
+        log.info("Фильм с id = {} удалён", filmId);
+    }
 }

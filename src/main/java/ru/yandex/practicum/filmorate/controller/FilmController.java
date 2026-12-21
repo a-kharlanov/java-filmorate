@@ -71,4 +71,9 @@ public class FilmController {
                                    @RequestParam(required = false) String by) {
         return filmService.search(query, by);
     }
+
+    @DeleteMapping("/{filmId}")
+    public void delete(@PathVariable long filmId) {
+        filmService.delete(filmId);
+    }
 }
