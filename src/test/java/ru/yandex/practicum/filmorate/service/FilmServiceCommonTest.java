@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.director.DirectorStorage;
+import ru.yandex.practicum.filmorate.storage.event.EventStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
@@ -29,11 +30,14 @@ class FilmServiceCommonTest {
     @Mock
     private DirectorStorage directorStorage;
 
+    @Mock
+    private EventStorage eventStorage;
+
     private FilmService filmService;
 
     @BeforeEach
     void setUp() {
-        filmService = new FilmService(filmStorage, userStorage, directorStorage);
+        filmService = new FilmService(filmStorage, userStorage, directorStorage, eventStorage);
     }
 
     @Test
