@@ -11,6 +11,7 @@ import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Review;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.storage.event.EventDbStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmDbStorage;
 import ru.yandex.practicum.filmorate.storage.review.ReviewDbStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserDbStorage;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @JdbcTest
 @AutoConfigureTestDatabase
-@Import({ReviewService.class, ReviewDbStorage.class, FilmDbStorage.class, UserDbStorage.class})
+@Import({EventDbStorage.class, ReviewService.class, ReviewDbStorage.class, FilmDbStorage.class, UserDbStorage.class})
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 class ReviewServiceTest {
     private final ReviewService reviewService;

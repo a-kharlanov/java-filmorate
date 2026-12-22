@@ -2,9 +2,13 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Review;
+import ru.yandex.practicum.filmorate.model.EventType;
+import ru.yandex.practicum.filmorate.model.Operation;
+import ru.yandex.practicum.filmorate.storage.event.EventStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.review.ReviewStorage;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
@@ -19,11 +23,13 @@ public class ReviewService {
     private final ReviewStorage reviewStorage;
     private final UserStorage userStorage;
     private final FilmStorage filmStorage;
+    private final EventStorage eventStorage;
 
-    public ReviewService(ReviewStorage reviewStorage, UserStorage userStorage, FilmStorage filmStorage) {
+    public ReviewService(ReviewStorage reviewStorage, UserStorage userStorage, FilmStorage filmStorage, EventStorage eventStorage) {
         this.reviewStorage = reviewStorage;
         this.userStorage = userStorage;
         this.filmStorage = filmStorage;
+        this.eventStorage = eventStorage;
     }
 
     public Review getById(long id) {
@@ -47,26 +53,32 @@ public class ReviewService {
         return reviewStorage.findAll(filmId, limit);
     }
 
+    @Transactional
     public Review create(Review review) {
         log.info("Создание отзыва: {}", review);
         checkUserExists(review.getUserId());
         checkFilmExists(review.getFilmId());
         Review created = reviewStorage.create(review);
+        eventStorage.add(created.getUserId(), EventType.REVIEW, Operation.ADD, created.getReviewId());
         log.info("Отзыв создан, id = {}", created.getReviewId());
         return created;
     }
 
+    @Transactional
     public Review update(Review newReview) {
         log.info("Обновление отзыва: {}", newReview);
         getById(newReview.getReviewId());
         Review updated = reviewStorage.update(newReview);
+        eventStorage.add(updated.getUserId(), EventType.REVIEW, Operation.UPDATE, updated.getReviewId());
         log.info("Отзыв обновлён, id = {}", updated.getReviewId());
         return updated;
     }
 
+    @Transactional
     public void delete(long id) {
-        getById(id);
+        Review review = getById(id);
         reviewStorage.delete(id);
+        eventStorage.add(review.getUserId(), EventType.REVIEW, Operation.REMOVE, id);
         log.info("Отзыв удалён, id = {}", id);
     }
 
