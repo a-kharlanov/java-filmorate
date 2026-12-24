@@ -25,6 +25,12 @@ erDiagram
     users ||--o{ film_likes : ""
     users ||--o{ friendships : "user_id (кто добавил)"
     users ||--o{ friendships : "friend_id (кого добавили)"
+    films ||--o{ film_directors : ""
+    directors ||--o{ film_directors : ""
+    users ||--o{ reviews : "автор"
+    films ||--o{ reviews : ""
+    reviews ||--o{ review_likes : ""
+    users ||--o{ review_likes : "кто голосовал"
 
     mpa_ratings { int id PK  varchar name }
     genres { int id PK  varchar name }
@@ -46,6 +52,18 @@ erDiagram
     }
     film_likes { bigint film_id PK,FK  bigint user_id PK,FK }
     friendships { bigint user_id PK,FK  bigint friend_id PK,FK  boolean confirmed }
+        reviews {
+        bigint id PK
+        varchar content
+        boolean is_positive
+        bigint user_id FK
+        bigint film_id FK
+    }
+    review_likes {
+        bigint review_id PK,FK
+        bigint user_id PK,FK
+        boolean is_like
+    }
 ```
 
 ### Пояснение к схеме
@@ -55,6 +73,9 @@ erDiagram
 - **users** — пользователи.
 - **film_likes** — лайки: пара (фильм, пользователь), составной первичный ключ не даёт поставить два лайка от одного пользователя.
 - **friendships** — дружба односторонняя: строка `(user_id, friend_id)` значит, что `user_id` добавил `friend_id` в друзья. Статус хранится в `confirmed`: `FALSE` — заявка не подтверждена, `TRUE` — подтверждена (когда `friend_id` добавил `user_id` в ответ, обе строки получают `TRUE`).
+- **reviews** — отзывы о фильмах: текст, тональность `is_positive` (TRUE — положительный, FALSE — отрицательный), автор `user_id`, фильм `film_id`. При создании рейтинг полезности равен 0.
+- **review_likes** — голоса «полезно/бесполезно»: пара (отзыв, пользователь) + флаг `is_like`. Составной первичный ключ не даёт одному пользователю проголосовать за отзыв дважды; повторный голос того же пользователя заменяет предыдущий.
+- Рейтинг полезности `useful` **не хранится в БД**, а вычисляется как `SUM(+1 за is_like = TRUE, -1 за is_like = FALSE)` по `review_likes`. Это гарантирует, что рейтинг всегда согласован с голосами, и по нему же идёт сортировка выдачи.
 - Все неключевые атрибуты зависят только от первичного ключа своей таблицы (3НФ): названия жанров и рейтингов вынесены в справочники, а не дублируются в фильмах.
 
 ### Примеры запросов
@@ -129,15 +150,43 @@ JOIN friendships f1 ON f1.friend_id = u.id AND f1.user_id = 1
 JOIN friendships f2 ON f2.friend_id = u.id AND f2.user_id = 2;
 ```
 
+Отзывы по фильму, отсортированные по рейтингу полезности:
+
+```sql
+SELECT r.id, r.content, r.is_positive, r.user_id, r.film_id,
+       COALESCE(SUM(CASE WHEN rl.is_like = TRUE THEN 1
+                         WHEN rl.is_like = FALSE THEN -1 ELSE 0 END), 0) AS useful
+FROM reviews r
+LEFT JOIN review_likes rl ON rl.review_id = r.id
+WHERE r.film_id = 2
+GROUP BY r.id, r.content, r.is_positive, r.user_id, r.film_id
+ORDER BY useful DESC, r.id
+LIMIT 10;
+```
+
+Поставить полезный отзыв и снять голос:
+
+```sql
+UPDATE review_likes SET is_like = TRUE WHERE review_id = 1 AND user_id = 5;
+-- если строки нет: INSERT INTO review_likes (review_id, user_id, is_like) VALUES (1, 5, TRUE);
+DELETE FROM review_likes WHERE review_id = 1 AND user_id = 5;
+```
+
 ## API
 
-| Метод | URL | Описание |
-|---|---|---|
-| GET / POST / PUT | `/films`, `/films/{id}` | фильмы (в теле: `mpa: {id}`, `genres: [{id}]`) |
-| PUT / DELETE | `/films/{id}/like/{userId}` | поставить / убрать лайк |
-| GET | `/films/popular?count=10` | популярные фильмы |
-| GET / POST / PUT | `/users`, `/users/{id}` | пользователи |
-| PUT / DELETE | `/users/{id}/friends/{friendId}` | добавить / удалить друга (односторонняя связь) |
+| Метод | URL                                                           | Описание |
+|---|---------------------------------------------------------------|---|
+| GET / POST / PUT | `/films`, `/films/{id}`                                       | фильмы (в теле: `mpa: {id}`, `genres: [{id}]`) |
+| PUT / DELETE | `/films/{id}/like/{userId}`                                   | поставить / убрать лайк |
+| GET | `/films/popular?count=10`                                     | популярные фильмы |
+| GET / POST / PUT | `/users`, `/users/{id}`                                       | пользователи |
+| PUT / DELETE | `/users/{id}/friends/{friendId}`                              | добавить / удалить друга (односторонняя связь) |
 | GET | `/users/{id}/friends`, `/users/{id}/friends/common/{otherId}` | друзья, общие друзья |
-| GET | `/genres`, `/genres/{id}` | жанры |
-| GET | `/mpa`, `/mpa/{id}` | рейтинги MPA (американская система) |
+| GET | `/genres`, `/genres/{id}`                                     | жанры |
+| GET | `/mpa`, `/mpa/{id}`                                           | рейтинги MPA (американская система) |
+| GET | `/films/director/{directorId}?sortBy=year\|likes`             | фильмы режиссёра (по году / по лайкам) |
+| GET / POST / PUT / DELETE | `/directors`, `/directors/{id}`                               | режиссёры |
+| POST / PUT | `/reviews` | создать / отредактировать отзыв (content, isPositive, userId, filmId) |
+| GET / DELETE | `/reviews/{id}` | получение / удаление отзыва |
+| GET | `/reviews?filmId={filmId}&count={count}` | отзывы фильма (или все, если filmId не указан), по убыванию рейтинга, по умолчанию 10 |
+| PUT / DELETE | `/reviews/{id}/like/{userId}`, `/reviews/{id}/dislike/{userId}` | поставить / снять голос «полезно» / «бесполезно» |
