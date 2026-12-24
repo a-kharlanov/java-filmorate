@@ -132,7 +132,7 @@ public class FilmService {
         }
         if (by == null || by.isBlank()) {
             log.warn("Пустой by в поиске фильмов");
-            throw new ValidationException("Параметр by должен принимать значения title, director или их комбинацию");
+            throw new ValidationException("Параметр by должен принимать значения title, director, description или их комбинацию");
         }
         Set<String> searchBy = new HashSet<>();
         for (String part : by.split(",")) {
@@ -140,8 +140,8 @@ public class FilmService {
             if (value.isEmpty()) {
                 continue;
             }
-            if (!value.equals("title") && !value.equals("director")) {
-                log.warn("Недопустимое значение sortBy: {}", part);
+            if (!value.equals("title") && !value.equals("director") && !value.equals("description")) {
+                log.warn("Недопустимое значение by: {}", part);
                 throw new ValidationException("Недопустимое значение параметра by: " + part);
             }
             searchBy.add(value);

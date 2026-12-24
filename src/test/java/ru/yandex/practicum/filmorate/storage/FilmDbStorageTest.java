@@ -56,6 +56,16 @@ class FilmDbStorageTest {
     }
 
     @Test
+    void searchByDescriptionIgnoresCase() {
+        Film film = newFilm("Фильм", 1);
+        newFilm("Другой", 1);
+
+        assertThat(filmStorage.search("ОПИСАНИЕ фильм", Set.of("description")))
+                .extracting(Film::getId)
+                .containsExactly(film.getId());
+    }
+
+    @Test
     void createReturnsFilmWithMpaAndGenresNames() {
         Film created = newFilm("Фильм", 3, 2, 1);
 
