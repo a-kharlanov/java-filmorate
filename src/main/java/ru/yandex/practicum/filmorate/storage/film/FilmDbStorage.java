@@ -167,6 +167,10 @@ public class FilmDbStorage implements FilmStorage {
             conditions.add("LOWER(f.name) LIKE ?");
             params.add(pattern);
         }
+        if (by.contains("description")) {
+            conditions.add("LOWER(f.description) LIKE ?");
+            params.add(pattern);
+        }
         if (by.contains("director")) {
             conditions.add("EXISTS (SELECT 1 FROM film_directors fd "
                     + "JOIN directors d ON d.id = fd.director_id "
@@ -272,17 +276,19 @@ public class FilmDbStorage implements FilmStorage {
 
     @Override
     public Collection<Film> findRecommendations(long userId) {
-        // Пользователь с максимальным числом общих лайков (при равенстве берём с меньшим id).
-        // Если общих лайков нет ни с кем, подзапрос вернёт NULL, и результат будет пустым.
+        // twin: пользователь с максимальным числом общих лайков (при равенстве берём с меньшим id).
+        // Берём фильмы, которые лайкнул он (rec), и отсекаем уже лайкнутые самим пользователем (mine).
+        // Если общих лайков нет ни с кем, twin пуст, и результат тоже будет пустым.
         String sql = SELECT_FILMS
-                + " WHERE f.id IN (SELECT film_id FROM film_likes WHERE user_id = ("
-                + "     SELECT l2.user_id FROM film_likes l1"
-                + "     JOIN film_likes l2 ON l2.film_id = l1.film_id AND l2.user_id <> l1.user_id"
-                + "     WHERE l1.user_id = ?"
-                + "     GROUP BY l2.user_id"
-                + "     ORDER BY COUNT(*) DESC, l2.user_id"
-                + "     LIMIT 1))"
-                + " AND f.id NOT IN (SELECT film_id FROM film_likes WHERE user_id = ?)"
+                + " JOIN film_likes rec ON rec.film_id = f.id"
+                + " JOIN (SELECT l2.user_id FROM film_likes l1"
+                + "       JOIN film_likes l2 ON l2.film_id = l1.film_id AND l2.user_id <> l1.user_id"
+                + "       WHERE l1.user_id = ?"
+                + "       GROUP BY l2.user_id"
+                + "       ORDER BY COUNT(*) DESC, l2.user_id"
+                + "       LIMIT 1) twin ON twin.user_id = rec.user_id"
+                + " LEFT JOIN film_likes mine ON mine.film_id = f.id AND mine.user_id = ?"
+                + " WHERE mine.user_id IS NULL"
                 + " ORDER BY f.id";
         List<Film> films = jdbc.query(sql, MAPPER, userId, userId);
         return withDetails(films);
